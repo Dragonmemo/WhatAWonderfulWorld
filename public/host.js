@@ -13,12 +13,10 @@ Run http-server -c-1 -p80 to start server on open port 80.
 
 ////////////
 // Network Settings
-// const serverIp      = 'https://yourservername.herokuapp.com';
-// const serverIp      = 'https://yourprojectname.glitch.me';
-//const serverIp      = '127.0.0.1';
-const serverIp      = 'waww.up.railway.app';
+const serverIp      = '127.0.0.1';
+//const serverIp      = 'waww.up.railway.app';
 const serverPort    = '3000';
-const local         = false;   // true if running locally, false
+const local         = true;   // true if running locally, false
                               // if running on remote server
 
 // Global variables here. ---->
@@ -34,6 +32,7 @@ let capture=false;
 let currentSelect='';
 let filteredList={};
 let lang="FR";
+let timerMaxValue=30000;
 let musicVal=1;
 let indexPlayer=-1
 let backgroundMusicMain, backgroundMusicGame, backgroundMusicReview;
@@ -43,8 +42,9 @@ let backgroundMusicMain, backgroundMusicGame, backgroundMusicReview;
 let soundEffWriting, soundEffNext;
 //Sound Effect by <a href="https://pixabay.com/users/freesound_community-46691455/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=82822">freesound_community</a> from <a href="https://pixabay.com/sound-effects//?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=82822">Pixabay</a>
 //Sound Effect by <a href="https://pixabay.com/users/freesound_community-46691455/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=84424">freesound_community</a> from <a href="https://pixabay.com//?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=84424">Pixabay</a>
-let timeOutWriting=0;
-let imgBG, imgButton, imgButtonLowRes, imgCenter, imgBoulette;
+let timeOutWriting=0; // Timer to launch the sound for scribbling
+let indexRandomExample=0;
+let imgBG, imgButton, imgButtonLowRes, imgCenter, imgBoulette, imgClockSprite;
 let mesBoulettes=[];
 let arrache_me_senpai=[];
 let fontCaveat, fontRockSalt;
@@ -77,18 +77,19 @@ function preload() {
   imgButtonLowRes=loadImage("/images/ButtonPostItLR.png")
   imgCenter=loadImage("/images/ButtonPostIt.png")
   imgBoulette=loadImage("/images/Paper.png")
+  imgClockSprite=loadImage("/images/ClockSprite.png")
   displayQR("QRDrop");
   fontCaveat=loadFont("/images/Caveat-Regular.ttf")
   fontRockSalt=loadFont("/images/MountainsofChristmas-Regular.ttf")
 }
 
 function setup () {
-  createCanvas(windowWidth, windowHeight);
-  gui = createGui();
-  // Host/Game setup here. ---->
-  
-  game = new Game(width, height);
-  
+    createCanvas(windowWidth, windowHeight);
+    gui = createGui();
+    // Host/Game setup here. ---->
+
+    game = new Game();
+    //Setup Musics and SE
 	backgroundMusicMain.play();
 	backgroundMusicMain.loop();
 	backgroundMusicGame.play();
@@ -102,17 +103,31 @@ function setup () {
 	soundEffWriting.setVolume(0.7);
 	userStartAudio();
   
-  buttonLang = new PostIt(width-460, 60, 100, 100, lang, nextLang, 'rgb(255,255,200)', 'rgb(75,75,50)', 'rgb(175,175,135)', fontRockSalt, 30)
-  buttonMusic = new PostIt(width-60, height-60, 100, 100, "🎵", changeMusic, 'None', 'rgb(75,75,75)', 'rgb(175,175,175)', "Courier New", 30)
-  buttonLevel = new PostIt(width-210, 60, 400, 100, currentSelect, nextLevel, 'None', 'rgb(75,75,75)', 'rgb(175,175,175)', fontRockSalt, 30)
-  buttonNewLevel = new PostIt(width-210, 160, 400, 100, "Custom prompt", customLevel, 'None', 'rgb(75,75,75)', 'rgb(175,175,175)', fontRockSalt, 30)
-  buttonHost = new PostIt(width/2, height-60, 400, 100, "Start", onButtonHostPress, 'rgb(120,255,175)', 'rgb(60,127,87)', 'rgb(95,175,135)', fontRockSalt, 30)
-  buttonSave = new PostIt(width-160,height-60,100,100,"📸",()=>{capture=true},'None', 'rgb(75,75,75)', 'rgb(175,175,175)',"Courier New", 30)
-  buttonSave.hiddenStatus=true;
-  bgCdvr= new PostIt(width/2, height*5/12, width/2, height*5/6, "", ()=>{}, 'None', 'None', 'None', "Courier New", 30)
-  bgOther= new PostIt(width*7/8, height*5/12, width/4, height*5/6, "", ()=>{}, 'None', 'None', 'None', fontRockSalt, 30)
-  bgOther.hiddenStatus=true;
-  // <----
+    buttonLang = new PostIt(width/2+200, 2*height+height/2, 100, 100, lang, nextLang, 'rgb(255,255,200)', 'rgb(75,75,50)', 'rgb(175,175,135)', fontRockSalt, 30)
+    textLang = new PostIt(width/2-200, 2*height+height/2, 300, 100, "Language/Prompts", ()=>{}, 'rgb(255,255,200)', 'rgb(255,255,200)', 'rgb(255,255,200)', fontRockSalt, 30)
+    buttonMusic = new PostIt(width/2+200, 2*height+height/4, 100, 100, "ON", changeMusic, 'None', 'rgb(75,75,75)', 'rgb(175,175,175)', fontRockSalt, 30)
+    textMusic = new PostIt(width/2-200 , 2*height+height/4, 100, 100, "🎵", ()=>{}, 'None', 'None', 'None', "Courier New", 30)
+    buttonTimer = new PostIt(width/2+200, 2*height+height*3/4, 100, 100, "30s", changeTimer, 'None', 'rgb(75,75,75)', 'rgb(175,175,175)', "Courier New", 30)
+    textTimer = new PostIt(width/2-200 , 2*height+height*3/4, 300, 100, "Change timer\nuntil next prompt", ()=>{}, 'None', 'None', 'None', fontRockSalt, 30)
+    buttonReturn = new PostIt(width-60,3*height-60,100,100,"❌",()=>{camera.position.y=height/2},'None', 'rgb(75,75,75)', 'rgb(175,175,175)',"Courier New", 30)
+    bgOptions= new PostIt(width/2, height*5/2, width*5/6, height*5/6, "", ()=>{}, 'None', 'None', 'None', "Courier New", 30)
+    
+    buttonLevel = new PostIt(width-210, 60, 400, 100, currentSelect, nextLevel, 'None', 'rgb(75,75,75)', 'rgb(175,175,175)', fontRockSalt, 30)
+    buttonNewLevel = new PostIt(width-210, 160, 400, 100, "Custom prompt", customLevel, 'None', 'rgb(75,75,75)', 'rgb(175,175,175)', fontRockSalt, 30)
+    buttonHost = new PostIt(width/2, height-60, 400, 100, "Start", onButtonHostPress, 'rgb(120,255,175)', 'rgb(60,127,87)', 'rgb(95,175,135)', fontRockSalt, 30)
+    buttonSave = new PostIt(width-160,height-60,100,100,"📸",()=>{capture=true},'None', 'rgb(75,75,75)', 'rgb(175,175,175)',"Courier New", 30)
+    buttonSave.hiddenStatus=true;
+    buttonOption = new PostIt(width-60,height-60,100,100,"⚙",()=>{camera.position.y+=height*2},'None', 'rgb(75,75,75)', 'rgb(175,175,175)',"Courier New", 30)
+    bgCdvr= new PostIt(width/2, height*5/12, width/2, height*5/6, "", ()=>{}, 'None', 'None', 'None', "Courier New", 30)
+    
+    bgCredits= new PostIt(width/2, height*9/2, width*5/6, height*5/6, "", ()=>{}, 'None', 'None', 'None', "Courier New", 30)
+    
+    bgOther= new PostIt(width*7/8, height*5/12, width/4, height*5/6, "", ()=>{}, 'None', 'None', 'None', fontRockSalt, 30)
+    bgOther.hiddenStatus=true;
+
+    iconTimerExample= new TimerIcon(width/2-250, height-60, 10000,false, nextExampleIndex) //(center x/y, Duration, bool to show last x seconds number, function to execute)
+    iconTimerNextStep= new TimerIcon(width/2-250, height-60, 9999999999,true, forceNextPrompt) //(center x/y, Duration, bool to show last x seconds number, function to execute)
+    iconTimerNextStep.hide()
 }
 
 function reviewContinue(){
@@ -140,12 +155,11 @@ function reviewContinue(){
         buttonSave.throwAway();
         bgCdvr.throwStay()
         bgOther.throwStay()
-    
+        iconTimerExample.show()
     
         //On remet tous les joueurs en attente dans la liste des joueurs actifs
         for (let id in game.tempPlayers) {
             game.add(id);
-            game.players[id].color=game.tempPlayers[id].color;
         }
         game.tempPlayers={};
     }
@@ -178,10 +192,20 @@ function nextLang(){
 	}
 }
 
+function changeTimer(){
+	let idx=[10000,30000,60000,120000,9999999999].indexOf(timerMaxValue);
+    timerMaxValue=[10000,30000,60000,120000,9999999999][(idx+1)%5];
+    buttonTimer.content=['10s','30s','1min','2min','∞'][(idx+1)%5]
+    buttonTimer.throwStay()
+    if (gameState>0){
+        iconTimerNextStep.timeLoop=timerMaxValue;
+    }
+}
+
 function changeMusic(){
 	musicVal=1-musicVal;
 	if (musicVal==1){
-		buttonMusic.content="🎵"
+		buttonMusic.content="ON"
         buttonMusic.throwStay();
 		switch (gameState){
 			case -1:
@@ -195,7 +219,7 @@ function changeMusic(){
 		}
 	}
 	else {
-		buttonMusic.content="🔇"
+		buttonMusic.content="OFF"
         buttonMusic.throwStay();
 		backgroundMusicMain.setVolume(0);
 		backgroundMusicGame.setVolume(0);
@@ -239,6 +263,10 @@ function onButtonHostPress() {
 	if (!game.players[id].status){statusReady = false}}
   if (statusReady && playCount>1 && filteredList[currentSelect]){
     gameState = 1;
+    iconTimerExample.hide()
+    iconTimerNextStep.show()
+    iconTimerNextStep.resetTimer();
+    iconTimerNextStep.timeLoop=timerMaxValue;
     arrache()
     processScript(currentSelect);
     let data = {
@@ -274,8 +302,32 @@ function onButtonHostPress() {
   }
 }
 
-function windowResized() {
-  resizeCanvas(windowWidth, windowHeight);
+function windowResized() {//STOPIT ici j'update les tailles
+    resizeCanvas(windowWidth, windowHeight);
+  
+    buttonLang.resize(width/2+200, 2*height+height/2, 100, 100)
+    textLang.resize(width/2-200, 2*height+height/2, 300, 100)
+    buttonMusic.resize(width/2+200, 2*height+height/4, 100, 100)
+    textMusic.resize(width/2-200 , 2*height+height/4, 100, 100)
+    buttonTimer.resize(width/2+200, 2*height+height*3/4, 100, 100)
+    textTimer.resize(width/2-200 , 2*height+height*3/4, 300, 100)
+    buttonReturn.resize(width-60,3*height-60,100,100)
+    bgOptions.resize(width/2, height*5/2, width*5/6, height*5/6)
+    
+    buttonLevel.resize(width-210, 60, 400, 100)
+    buttonNewLevel.resize(width-210, 160, 400, 100)
+    buttonHost.resize(width/2, height-60, 400, 100)
+    buttonSave.resize(width-160,height-60,100,100)
+    buttonOption.resize(width-60,height-60,100,100)
+    bgCdvr.resize(width/2, height*5/12, width/2, height*5/6)
+    
+    bgCredits.resize(width/2, height*9/2, width*5/6, height*5/6)
+    
+    bgOther.resize(width*7/8, height*5/12, width/4, height*5/6)
+    
+    iconTimerExample.resize(width/2-250, height-60)
+    iconTimerNextStep.resize(width/2-250, height-60)
+    
 }
 
 function draw () {
@@ -286,34 +338,38 @@ function draw () {
     // Host/Game draw here. --->
     drawGui();
     bgCdvr.update()
+    bgOptions.update()
+    bgCredits.update()
     bgOther.update()
 	buttonLang.update()
+    textLang.update()
 	buttonMusic.update()
+    textMusic.update()
+    buttonTimer.update()
+    textTimer.update()
 	buttonLevel.update()
 	buttonNewLevel.update()
 	buttonHost.update()
     buttonSave.update()
+    buttonOption.update()
+    buttonReturn.update()
 	// Display player IDs in top left corner
 	image(imgButton,0, 0, width/4, height*5/6)
     game.printPlayerIds(5, 20);
 	
-    // Update and draw game objects
-    //game.draw();
-
-    // <----
-    
-    // Display server address
+    iconTimerExample.update()
+    iconTimerNextStep.update()
     
     for (var idx = 0; idx< arrache_me_senpai.length; idx++){
         arrache_me_senpai[idx].update();
     }
-    if (prompteur && prompteur[gameState]){
+    if (prompteur && prompteur[gameState]){ // In Game
       printExample(currentSelect,gameState)
     }
-    if (gameState==-2 && indexPlayer>=0){
+    if (gameState==-2 && indexPlayer>=0){ // Review
       showPrompt();
     }
-	if (gameState==-1 && filteredList[currentSelect]){
+	if (gameState==-1 && filteredList[currentSelect]){ //Main menu
       showExample();
     }
     for (var idx = 0; idx< mesBoulettes.length; idx++){
@@ -330,6 +386,11 @@ function draw () {
   }
 }
 
+function nextExampleIndex(){
+    indexRandomExample++
+    arrache()
+}
+
 function printExample(strKey,id){
 	noStroke();
 	let x0=10;
@@ -344,46 +405,56 @@ function printExample(strKey,id){
 	text("Exemple :", width/4, 50);
 	
 	textFont(fontRockSalt,20);
-	//je peux mettre un font ici
 	while (filteredList[strKey][1].slice(tempId).search(/\[/)!=-1){
-    words = filteredList[strKey][1].slice(tempId,tempId+filteredList[strKey][1].slice(tempId).search(/\[/)).split(' ');
-    fill(0);
-    for (let i=0;i<words.length;i++){
-        if (x0+textWidth(TempWords+words[i]+' ')>=width/2){
-            text(TempWords,width/4+x0,160+y0);
-            TempWords="";
-            x0=10;
-            y0+=60;
-        }
-        TempWords+=words[i]+" ";
-    }
-    text(TempWords,width/4+x0,160+y0);
-    x0+=textWidth(TempWords+' ');
-    TempWords="";
-
-    tempId+=filteredList[strKey][1].slice(tempId).search(/\[/)+1;
-    let tempFocus=filteredList[strKey][1].slice(tempId).split(/\]/)[0];
-    //Jai la section de texte dans tempFocus[1] et son ID en 0
-    words = tempFocus.split('|')[1].split(' ');
-    for (let i=0;i<words.length;i++){
-        if (x0+textWidth(TempWords+words[i]+' ')>=width/2){
-            if (boolPostItToRemove && tempFocus.split('|')[0]==String(id)){
-                arrache_me_senpai.push(new PostIt(width/4+x0+textWidth(TempWords)/2,180+y0, textWidth(TempWords)+4, 44, TempWords, ()=>{}, 'rgb(255,225,225)', 'rgb(255,225,225)', 'rgb(255,225,225)', fontRockSalt, 20))
+        words = filteredList[strKey][1].slice(tempId,tempId+filteredList[strKey][1].slice(tempId).search(/\[/)).split(' ');
+        fill(0);
+        for (let i=0;i<words.length;i++){
+            if (x0+textWidth(TempWords+words[i]+' ')>=width/2){
+                text(TempWords,width/4+x0,160+y0);
+                TempWords="";
+                x0=10;
+                y0+=60;
             }
-            x0=10;
-            y0+=60;
-            TempWords="";
+            TempWords+=words[i]+" ";
         }
-        TempWords+=words[i]+" ";
-    }
-    if (boolPostItToRemove && tempFocus.split('|')[0]==String(id)){
-        arrache_me_senpai.push(new PostIt(width/4+x0+textWidth(TempWords)/2,180+y0, textWidth(TempWords)+4, 44, TempWords, ()=>{}, 'rgb(255,225,225)', 'rgb(255,225,225)', 'rgb(255,225,225)', fontRockSalt, 20))
-    }
-    tempId+=filteredList[strKey][1].slice(tempId).search(/\]/)+1;
-    x0+=textWidth(TempWords+' ');
-    TempWords="";
+        text(TempWords,width/4+x0,160+y0);
+        x0+=textWidth(TempWords+' ');
+        TempWords="";
+
+        tempId+=filteredList[strKey][1].slice(tempId).search(/\[/)+1;
+        let tempFocus=filteredList[strKey][1].slice(tempId).split(/\]/)[0];
+        //Jai la section de texte dans tempFocus[1] et son ID en 0
+        let exampleList= tempFocus.split('|')[1].split('§')
+        words = exampleList[indexRandomExample%exampleList.length].split(' ');
+        for (let i=0;i<words.length;i++){
+            if (x0+textWidth(TempWords+words[i]+' ')>=width/2){
+                if (boolPostItToRemove && tempFocus.split('|')[0]==String(id)){
+                    arrache_me_senpai.push(new PostIt(width/4+x0+textWidth(TempWords)/2,180+y0, textWidth(TempWords)+4, 44, TempWords, ()=>{}, 'rgb(255,225,225)', 'rgb(255,225,225)', 'rgb(255,225,225)', fontRockSalt, 20))
+                }
+                else {
+                    if (tempFocus.split('|')[0]!=String(id)){
+                        text(TempWords,width/4+x0,160+y0);
+                    }
+                }
+                x0=10;
+                y0+=60;
+                TempWords="";
+            }
+            TempWords+=words[i]+" ";
+        }
+        if (boolPostItToRemove && tempFocus.split('|')[0]==String(id)){
+            arrache_me_senpai.push(new PostIt(width/4+x0+textWidth(TempWords)/2,180+y0, textWidth(TempWords)+4, 44, TempWords, ()=>{}, 'rgb(255,225,225)', 'rgb(255,225,225)', 'rgb(255,225,225)', fontRockSalt, 20))
+        }
+        else {
+            if (tempFocus.split('|')[0]!=String(id)){
+                text(TempWords,width/4+x0,160+y0);
+            }
+        }
+        tempId+=filteredList[strKey][1].slice(tempId).search(/\]/)+1;
+        x0+=textWidth(TempWords+' ');
+        TempWords="";
     
-  }
+    }
   //Il devrait rester encore une section blanche qui manque après
 }
 
@@ -419,7 +490,8 @@ function showExample(){
         tempId+=filteredList[currentSelect][1].slice(tempId).search(/\[/)+1;
         tempFocus=filteredList[currentSelect][1].slice(tempId).split(/\]/)[0];
         tempPlayerIndex=parseInt(tempFocus.split('|')[0])-1;
-        words = tempFocus.split('|')[1].split(' ');
+        let exampleList= tempFocus.split('|')[1].split('§')
+        words = exampleList[indexRandomExample%exampleList.length].split(' ');
 
         for (let i=0;i<words.length;i++){
             if (x0+textWidth(TempWords+words[i]+' ')>=width/2){
@@ -471,7 +543,6 @@ function showPrompt(){
 	text("Biggest Losers !", width*3/4+10, 50);
     
 	textFont(fontRockSalt,20);
-    //je peux mettre un font ici
     while (filteredList[currentSelect][0].slice(tempId).search(/\[/)!=-1){
         words = filteredList[currentSelect][0].slice(tempId,tempId+filteredList[currentSelect][0].slice(tempId).search(/\[|\(/)).split(' ');
         for (let i=0;i<words.length;i++){
@@ -495,16 +566,16 @@ function showPrompt(){
                     .currentGame[currentSelect][tempPlayerIndex+1]
                       .split(' ');
         }catch(erreur){words=["[REDACTED]"]}//Ici je dois modif pour randomiser le résultat depuis la liste d'exemples
-        //fill(game.players[game.currentPlayers[(indexPlayer+tempPlayerIndex)%game.currentPlayers.length]].color)
 
         for (let i=0;i<words.length;i++){
             if (x0+textWidth(TempWords+words[i]+' ')>=width/2){
                 if (boolPostItToRemove){
                     colorMode(HSB);
-                    arrache_me_senpai.push(new PostIt(width/4+x0+textWidth(TempWords)/2,180+y0, textWidth(TempWords)+4, 44, TempWords, ()=>{}, color(360*tempPlayerIndex*(Math.sqrt(5)/2-0.5)%360,75,100), color(360*tempPlayerIndex*(Math.sqrt(5)/2-0.5)%360,75,100), color(360*tempPlayerIndex*(Math.sqrt(5)/2-0.5)%360,75,100), fontRockSalt, 20))
+                    arrache_me_senpai.push(new PostIt(width/4+x0+textWidth(TempWords)/2,180+y0, textWidth(TempWords)+4, 44, TempWords, ()=>{}, color(360*tempPlayerIndex*(Math.sqrt(5)/2-0.5)%360,33,100), color(360*tempPlayerIndex*(Math.sqrt(5)/2-0.5)%360,33,100), color(360*tempPlayerIndex*(Math.sqrt(5)/2-0.5)%360,33,100), fontRockSalt, 20))
                     colorMode(RGB);
+                    TempWords="";
                 }
-                text(TempWords,width/4+x0,160+y0);
+                //text(TempWords,width/4+x0,160+y0);
                 x0=10;
                 y0+=60;
             }
@@ -512,10 +583,10 @@ function showPrompt(){
         }
         if (boolPostItToRemove){
             colorMode(HSB);
-            arrache_me_senpai.push(new PostIt(width/4+x0+textWidth(TempWords)/2,180+y0, textWidth(TempWords)+4, 44, TempWords, ()=>{}, color(360*tempPlayerIndex*(Math.sqrt(5)/2-0.5)%360,75,100), color(360*tempPlayerIndex*(Math.sqrt(5)/2-0.5)%360,75,100), color(360*tempPlayerIndex*(Math.sqrt(5)/2-0.5)%360,75,100), fontRockSalt, 20))
+            arrache_me_senpai.push(new PostIt(width/4+x0+textWidth(TempWords)/2,180+y0, textWidth(TempWords)+4, 44, TempWords, ()=>{}, color(360*tempPlayerIndex*(Math.sqrt(5)/2-0.5)%360,33,100), color(360*tempPlayerIndex*(Math.sqrt(5)/2-0.5)%360,33,100), color(360*tempPlayerIndex*(Math.sqrt(5)/2-0.5)%360,33,100), fontRockSalt, 20))
             colorMode(RGB);
         }
-        text(TempWords,width/4+x0,160+y0);
+        //text(TempWords,width/4+x0,160+y0);
         x0+=textWidth(TempWords+' ');
         TempWords="";
         
@@ -529,9 +600,9 @@ function showPrompt(){
                 )+4, 44, 
                     game.players[game.currentPlayers[(indexPlayer+tempPlayerIndex)%game.currentPlayers.length]].displayName
                 , ()=>{}, 
-                color(360*tempPlayerIndex*(Math.sqrt(5)/2-0.5)%360,75,100), 
-                color(360*tempPlayerIndex*(Math.sqrt(5)/2-0.5)%360,75,100), 
-                color(360*tempPlayerIndex*(Math.sqrt(5)/2-0.5)%360,75,100), fontRockSalt, 20))
+                color(360*tempPlayerIndex*(Math.sqrt(5)/2-0.5)%360,33,100), 
+                color(360*tempPlayerIndex*(Math.sqrt(5)/2-0.5)%360,33,100), 
+                color(360*tempPlayerIndex*(Math.sqrt(5)/2-0.5)%360,33,100), fontRockSalt, 20))
             colorMode(RGB);
         }
         tempId+=filteredList[currentSelect][0].slice(tempId).search(/\]/)+1;
@@ -574,7 +645,7 @@ function onReceiveData (data) {
     processButton(data);
   }
   else if (data.type === 'txtChange') {
-    processTxt(data);
+    if (gameState==-1){processTxt(data)}
 	if (millis()-timeOutWriting>300){
 		soundEffWriting.play();
 		soundEffWriting.setLoop(false);
@@ -591,68 +662,26 @@ function onReceiveData (data) {
 // Input processing
 
 function processButton (data) {
-	if (gameState==-1 || data.reconnectValue!=-1){
-	  game.players[data.id].status = data.button;
+	if (gameState==-1 || data.reconnectValue!=-1){//Si ce n'est pas un appui d'une personne qui se reconnecte
+        game.players[data.id].status = data.button;
 
-	  if (gameState>0){
-		let statusReady = true;
-		let activePlayCount=0;
-		for (let id in game.players) {
-		  if (!game.players[id].disconnected){
-			if(!game.players[id].status){statusReady = false}
-			else {activePlayCount++}
-		  }
-		}
-		if (statusReady && activePlayCount>0){
-            gameState += 1;
-			arrache()
-			soundEffNext.play();
-			soundEffNext.setLoop(false);
-			
-		  //On retire les gens qui sont deconnecte a ce moment
-			for (let id in game.players) {
-			  if (game.players[id].disconnected){
-				  game.currentPlayers.splice(game.currentPlayers.indexOf(id),1)
-				game.colliders.remove(game.players[id]);
-				game.players[id].remove();
-				delete game.players[id];
-			  }
-			}
-		  
-		  if (prompteur[gameState]){
-			let data = {
-			  button: 1,
-			  prompt: prompteur[gameState][0],
-			  exemple: filteredList[currentSelect][1],
-			  exID: gameState
-			}
-			sendData('buttonHost', data);
-		  }
-		  else {
-			gameState=-2
-			indexPlayer=-1
-			arrache()
-			for (let indexx=0; indexx<game.currentPlayers.length; indexx++){
-				if (game.players[game.currentPlayers[indexx]].disconnected){
-					game.currentPlayers.splice(indexx);
-					indexx--;
-				}
-			}
-				
-			backgroundMusicGame.setVolume(0);
-			backgroundMusicReview.setVolume(0.1*musicVal);
-			
-			buttonHost.func=reviewContinue;
-			buttonHost.hiddenStatus=false;
-			buttonHost.content="Next";
-            buttonSave.hiddenStatus=false;
-            bgCdvr.throwStay();
-            bgOther.hiddenStatus=false;
-		  }
-		}
-	  }
+        if (gameState>0){//Partie en cours
+            let statusReady = true;
+            let activePlayCount=0;
+            processTxt(data);
+            for (let id in game.players) {//Est-ce que tous ceux encore connectés ont validés
+                if (!game.players[id].disconnected){
+                    if(!game.players[id].status){statusReady = false}
+                    else {activePlayCount++}
+                }
+            }
+            if (statusReady && activePlayCount>0){
+                //On alimente ceux qui n'ont pas donné de contenu
+                forceNextPrompt()
+            }
+        }
 	}
-	else {
+	else {//Si c'est un appui d'une personne qui se reconnecte ou durant le main menu
 		let pseudonymList=[]
 		//1 ) on cherche qui se reconnecte
 		for (let psId=0; psId<game.currentPlayers.length;psId++){
@@ -667,13 +696,11 @@ function processButton (data) {
 			game.currentPlayers[pseudoId]=data.id
 			game.players[data.id].disconnected=false;
 			
-			
 			//3 ) On alimente la personne pour qu'elle ait le bon texte a remplir
 			let data2 = {
 			  pseudo: data.contenu,
 			  testValue: 2,
 			  prompt: prompteur[gameState][0],
-			  couleur: game.players[data.id].color,
 			  exemple: filteredList[currentSelect][1],
 			  exID: gameState
 			}
@@ -683,53 +710,64 @@ function processButton (data) {
 		
 		game.players[data.id].status = data.button;
 
-	  if (gameState>0){
-		let statusReady = true;
-		for (let id in game.players) {
-		  if (!game.players[id].status && !game.players[id].disconnected){statusReady = false}}
-		if (statusReady){
-            gameState += 1;
-            arrache()
-			soundEffNext.play();
-			soundEffNext.setLoop(false);
-
-		  if (prompteur[gameState]){
-			let data = {
-			  button: 1,
-			  prompt: prompteur[gameState][0],
-			  exemple: filteredList[currentSelect][1],
-			  exID: gameState
-			}
-			sendData('buttonHost', data);
-		  }
-		  else {
-			gameState=-2
-			indexPlayer=-1
-			arrache()
-			for (let indexx=0; indexx<game.currentPlayers.length; indexx++){
-				if (game.players[game.currentPlayers[indexx]].disconnected){
-					game.currentPlayers.splice(indexx);
-					indexx--;
-				}
-			}
-				
-			backgroundMusicGame.setVolume(0);
-			backgroundMusicReview.setVolume(0.1*musicVal);
-			
-			buttonHost.func=reviewContinue;
-			buttonHost.hiddenStatus=false;
-			buttonHost.content="Next"
-            buttonSave.hiddenStatus=false;
-            bgCdvr.throwStay();
-            bgOther.throwStay();
-		  }
-		}
-	  }
+        if (gameState>0){
+            let statusReady = true;
+            for (let id in game.players) {
+                if (!game.players[id].status && !game.players[id].disconnected){statusReady = false}}
+            if (statusReady){
+                forceNextPrompt();
+            }
+	    }
 	}
-  if (debug) {
-    console.log(data.id + ': ' +
-                data.button);
-  }
+    if (debug) {
+        console.log(data.id + ': ' + data.button);
+    }
+}
+
+function forceNextPrompt(){
+    //liste des examples par premier caractère pour récupérer (basé sur gamestate)
+    let exampleListId=filteredList[currentSelect][1].indexOf('['+gameState+'|')+('['+gameState+'|').length;
+    let exampleList=filteredList[currentSelect][1].slice(exampleListId).split(/\]/)[0].split('§');
+    for (let id=0;id<game.currentPlayers.length;id++) {
+        if ( !game.players[game.currentPlayers[id]].currentGame[currentSelect][gameState] //ce joueur n'a pas donné de réponse ou
+            || game.players[game.currentPlayers[id]] //ce joueur
+            .currentGame[currentSelect][gameState].trim()==''){//son texte est vide
+            //Le contenu est alimenté seulement si le joueur a validé au moins une fois
+            game.players[game.currentPlayers[id]].currentGame[currentSelect][gameState]=random(exampleList)
+        }
+    }
+    gameState += 1;
+    arrache()
+    soundEffNext.play();
+    soundEffNext.setLoop(false);
+                  
+    if (prompteur[gameState]){//On passe au prochain prompt
+        let data = {
+            button: 1,
+            prompt: prompteur[gameState][0],
+            exemple: filteredList[currentSelect][1],
+            exID: gameState
+        }
+        sendData('buttonHost', data);
+        iconTimerNextStep.resetTimer()
+    }
+    else {//ou on passe a la review
+        gameState=-2
+        indexPlayer=-1
+        arrache()
+            
+        backgroundMusicGame.setVolume(0);
+        backgroundMusicReview.setVolume(0.1*musicVal);
+        
+        buttonHost.func=reviewContinue;
+        buttonHost.hiddenStatus=false;
+        buttonHost.content="Next";
+        buttonSave.hiddenStatus=false;
+        bgCdvr.throwStay();
+        bgOther.hiddenStatus=false;
+        iconTimerNextStep.hide()
+        iconTimerNextStep.timeLoop=9999999999;
+    }
 }
 
 function processTxt (data) {
@@ -740,10 +778,6 @@ function processTxt (data) {
   else{
     if (gameState>0){
       game.players[data.id].currentGame[currentSelect][gameState] = data.contenu;
-      if (prompteur[gameState][1]){
-        game.players[data.id].currentGame[currentSelect][prompteur[gameState][1]] = data.contenu2;
-      }
-      
     }  
   }
 }
@@ -815,7 +849,7 @@ class PostIt {
 			textFont(this.myFont,this.textSize);
 			textAlign(CENTER, CENTER)
 			fill(0);
-			text(this.content,this.obj.position.x-this.obj.width/2, this.obj.position.y-this.obj.height/2, this.obj.width, this.obj.height)
+			text(this.content,this.obj.position.x, this.obj.position.y)
 			
 		}
 		this.obj.setCollider('rectangle')
@@ -827,6 +861,13 @@ class PostIt {
 		this.obj.draw()
 		//this.obj.display()
 	}
+    
+    resize(posX, posY, Width, Height){
+        this.obj.position.x=posX
+        this.obj.position.y=posY
+        this.obj.width=Width
+        this.obj.height=Height
+    }
 	
 	throwStay(){
 		new Boulette(this.obj.position.x,this.obj.position.y, this.tint, Math.sqrt(Math.sqrt(this.obj.height*this.obj.width))*10)
@@ -838,16 +879,67 @@ class PostIt {
 }
 
 ////////////
+// TimerIcon : To have a timer to be shown and execute some shit.
+class TimerIcon {
+	constructor (posX, posY, duration, boolShownFinalSeconds, Function){
+		this.obj = new Sprite(posX, posY, 100, 100) 
+		this.obj.layer=0
+		this.timeLoop = duration;
+        this.myTime=millis();
+        this.boolFinalSeconds = boolShownFinalSeconds;
+        this.func = Function;
+		this.hiddenStatus=false;
+		this.imgToDraw=imgClockSprite;
+		this.obj.draw= ()=>{
+			if (this.hiddenStatus){return true;}
+            let coordsClockSprite=[1024,1024]
+            if (millis()-this.myTime<this.timeLoop*19/20){
+                coordsClockSprite=[(parseInt(8*(millis()-this.myTime)/this.timeLoop)%3)*512,parseInt(parseInt(8*(millis()-this.myTime)/this.timeLoop)/3)*512]
+            }
+			image(this.imgToDraw.get(coordsClockSprite[0],coordsClockSprite[1],512,512),this.obj.position.x-this.obj.width/2, this.obj.position.y-this.obj.height/2, this.obj.width, this.obj.height)
+			if(this.boolFinalSeconds && this.timeLoop-millis()+this.myTime<5000){
+                textFont("Verdana",48);
+                textAlign(CENTER, CENTER)
+                fill(0);
+                text(parseInt((this.timeLoop-millis()+this.myTime)/1000)+1,this.obj.position.x, this.obj.position.y)
+            }
+		}
+	}
+	
+	update(){
+        if (millis()-this.myTime>this.timeLoop){
+            this.func()
+            this.myTime=millis();
+        }
+		this.obj.update()
+		this.obj.draw()
+	}
+    
+    resize(posX, posY){
+        this.obj.position.x=posX
+        this.obj.position.y=posY
+    }
+	
+    resetTimer(){
+        this.myTime=millis();
+    }
+    
+	hide(){
+		this.hiddenStatus=true;
+	}
+	show(){
+		this.hiddenStatus=false;
+	}
+}
+
+////////////
 // Game
 // This simple placeholder game makes use of p5.play
 class Game {
-  constructor (w, h) {
-    this.w          = w;
-    this.h          = h;
+  constructor () {
     this.players	= {};
     this.numPlayers	= 0;
     this.id         = 0;
-    this.colliders	= new Group();
     this.currentPlayers=null;
 	this.tempPlayers={};
   }
@@ -857,7 +949,6 @@ class Game {
 	  if (gameState==-1){
 		this.players[id] = createSprite();
 		this.players[id].id = "p"+this.id;
-		this.players[id].color = color(255, 255, 255);
 		this.players[id].displayName = this.players[id].id;
 		this.players[id].status=false;
 		this.players[id].disconnected=false;
@@ -870,7 +961,6 @@ class Game {
 	  else{
 		this.tempPlayers[id] = createSprite();
 		this.tempPlayers[id].id = "p"+this.id;
-		this.tempPlayers[id].color = color(255, 255, 255);
 		this.tempPlayers[id].displayName = this.tempPlayers[id].id;
 		this.tempPlayers[id].status=false;
 		this.tempPlayers[id].disconnected=false;
@@ -885,20 +975,8 @@ class Game {
 	  console.log("Je sais pas si je sers...")
   }
 
-  draw() {
-    //this.checkBounds();
-    //drawSprites();
-  }
-
-  setColor (id, r, g, b) {
-    this.players[id].color = color(r, g, b);
-
-    print(this.players[id].id + " color added.");
-  }
-
   remove (id) {
 	  if (gameState==-1){
-		  this.colliders.remove(this.players[id]);
 		  this.players[id].remove();
 		  delete this.players[id];
 	  }

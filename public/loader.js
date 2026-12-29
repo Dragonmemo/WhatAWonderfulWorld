@@ -2,7 +2,7 @@ const LOADER = [
 	["FR",5,-1,"Artifactory (M)",
     [
       "J'ai trouvé un artefact, c'est le [2|Donne un adjectif qui précède un nom :|][1|Donne un objet masculin:|][3|Donne un adjectif qui suit un nom :|]qui[5|Donne un effet (qui ...):|]quand[4|Donne une action (quand ...):|]",
-      "J'ai trouvé un artefact, c'est le [2|plus petit][1|sopalin][3|bleue]qui[5|tire des rayons laser]quand[4|tu le croques]."
+      "J'ai trouvé un artefact, c'est le [2|plus petit§meilleur§magnanime][1|sopalin][3|bleue]qui[5|tire des rayons laser]quand[4|tu le croques]."
     ]],
 	["FR",5,-1,"Artifactory (F)",
     [
@@ -12,7 +12,7 @@ const LOADER = [
 	["FR",4,4,"Artifactory (M)",
     [
       "J'ai trouvé un artefact, c'est le [2|Donne un adjectif qui précède un nom :|][1|Donne un objet masculin:|]qui[4|Donne un effet (qui ...):|]quand[3|Donne une action (quand ...):|]",
-      "J'ai trouvé un artefact, c'est le [2|plus petit][1|sopalin]qui[4|tire des rayons laser]quand[3|tu le croques]."
+      "J'ai trouvé un artefact, c'est le [2|plus petit§meilleur§magnanime][1|sopalin]qui[4|tire des rayons laser]quand[3|tu le croques]."
     ]],
 	["FR",4,4,"Artifactory (F)",
     [

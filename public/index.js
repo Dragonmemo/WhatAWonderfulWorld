@@ -1,10 +1,9 @@
 ////////////
 // Network Settings
-// const serverIp      = 'https://yourservername.herokuapp.com';
-// const serverIp      = 'https://yourprojectname.glitch.me';
-const serverIp      = 'waww.up.railway.app';
+//const serverIp      = 'waww.up.railway.app';
+const serverIp      = '127.0.0.1';
 const serverPort    = '3000';
-const local         = false;   // true if running locally, false
+const local         = true;   // true if running locally, false
                               // if running on remote server
 
 // Global variables here. ---->
@@ -33,26 +32,23 @@ function setup() {
 
   setPlayerColors();
   setupUI();
-  
-  sendData('playerColor', { 
-    r: red(playerColor)/255,
-    g: green(playerColor)/255,
-    b: blue(playerColor)/255
-  });
 } 
 
 function showExample(ex, ID){
 	let tempId=0;
 	let htmlContent=''
+    let exampleList;
 	while (ex.slice(tempId).search(/\[/)!=-1){
 		htmlContent+='<d>'+ex.slice(tempId,tempId+ex.slice(tempId).search(/\[/))+'</d> ';
 		tempId+=ex.slice(tempId).search(/\[/)+1;
 		tempFocus=ex.slice(tempId).split(/\]/)[0];
-		if (ID==tempFocus.split('|')[0]){
-		htmlContent+='<d style="color:red;">'+tempFocus.split('|')[1]+'</d> ';
+        if (ID==tempFocus.split('|')[0]){
+            exampleList=tempFocus.split('|')[1].split('§');
+            htmlContent+='<d style="color:red;">'+random(exampleList)+'</d> ';
 		}
 		else{
-		htmlContent+='<d>'+tempFocus.split('|')[1]+'</d> ';
+            exampleList=tempFocus.split('|')[1].split('§');
+            htmlContent+='<d>'+random(exampleList)+'</d> ';
 		}
 		tempId+=ex.slice(tempId).search(/\]/)+1;
 	}
@@ -61,22 +57,23 @@ function showExample(ex, ID){
 
 // Messages can be sent from a host to all connected clients
 function onReceiveData (data) {
-  if (data.type === 'buttonHost') {
-	  testValue=data.testValue;
-    promptElement.innerHTML=data.prompt;
-    writeBox.value=null;
-    onButtonPress();
-	//afficher l'exemple
-	showExample(data.exemple, data.exID)
-  }
+    if (data.type === 'buttonHost') {
+        testValue=data.testValue;
+        if (!writeBox.attributes.getNamedItem("disabled")){
+            document.getElementById("story").setAttribute("disabled", "true");
+        }
+  
+        promptElement.innerHTML=data.prompt;
+        writeBox.value=null;
+        onButtonPress();
+        //afficher l'exemple
+        showExample(data.exemple, data.exID)
+    }
     if (data.type === 'reload' && data.pseudo==writeBox.value && testValue==-1) {
 		testValue=data.testValue;
 		promptElement.innerHTML=data.prompt;
 		writeBox.value=null;
-		onButtonPress();
-		//Et on modifie la couleur du bouton/interface
-		playerColor=data.couleur;
-		
+		onButtonPress();		
   }
   if (data.type === 'Restart') {
 	testValue=-1;
@@ -99,26 +96,6 @@ function setPlayerColors() {
 }
 
 function setupUI() {
-  // Temp variables for calculating GUI object positions
-  /*let bX, bY, bW, bH;
-  
-  // Rudimentary calculation based on portrait or landscape 
-  if (width < height) {
-    bX = 0.05*windowWidth;
-    bY = 0.75*windowHeight;
-    bW = 0.9*windowWidth;
-    bH = 0.2*windowHeight;
-  }
-  else {    
-    bX = 0.75*windowWidth;
-    bY = 0.05*windowHeight;
-    bW = 0.2*windowWidth;
-    bH = 0.9*windowHeight;
-  }
-  
-  // Create joystick and button, stylize with player colors
-  
-  button = createButton("Ready ?", bX, bY, bW, bH);*/
   button= document.getElementById("BUTTON")
   button.style="font-size:40px;background:"+playerColorDim+";";
   button.onclick = onButtonPress;
